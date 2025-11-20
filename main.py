@@ -1,5 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+import plotly.express as px
 
 # Creating DataFrames
 df_yearly = pd.read_csv('data/annual_deaths_by_clinic.csv')
@@ -52,15 +53,91 @@ print(f'Chances of dying in the 1840s in Vienna {prob[:3]}%')
 # Challenge 3: Visualise the Total Number of Births 🤱 and Deaths 💀 over Time
 # Create a Matplotlib chart with twin y-axes. It should look something like this:
 
-plt.figure(figsize=(14,8), dpi=200)
-plt.title('Total number of Monthly Births and Deaths', fontsize=18)
+# plt.figure(figsize=(14,8), dpi=200)
+# plt.title('Total number of Monthly Births and Deaths', fontsize=18)
+#
+# ax1 = plt.gca()
+# ax2 = ax1.twinx()
+#
+# ax1.grid(color='gray', linestyle='--')
+# ax1.plot(df_monthly['date'], df_monthly['births'], color='skyblue', linewidth=3)
+#
+# ax2.plot(df_monthly['date'], df_monthly['deaths'], color='crimson', linewidth=2, linestyle='--')
 
-ax1 = plt.gca()
-ax2 = ax1.twinx()
+# plt.show()
 
-ax1.grid(color='gray', linestyle='--')
-ax1.plot(df_monthly['date'], df_monthly['births'], color='skyblue', linewidth=3)
+# Challenge 1: The Yearly Data Split by Clinic
 
-ax2.plot(df_monthly['date'], df_monthly['deaths'], color='crimson', linewidth=2, linestyle='--')
+line_births = px.line(df_yearly, x='year', y='births', color='clinic', title="Total Yearly Birth by Clinic")
+line_deaths = px.line(df_yearly, x='year', y='deaths', color='clinic',title='Total Yearly Deaths by Clinic')
+# line_deaths.
 
-plt.show()
+# Challenge 2: Calculate the Proportion of Deaths at Each Clinic
+df_yearly['pct_deaths'] = df_yearly.deaths / df_yearly.births * 100
+
+clinic_1 = df_yearly[df_yearly['clinic'] == 'clinic 1']
+avg_clinic_1 = clinic_1.deaths / clinic_1.births * 100
+print(f'The average in clinic 1 is: {avg_clinic_1}')
+
+clinic_2 = df_yearly[df_yearly['clinic'] == 'clinic 2']
+avg_clinic_2 = clinic_2.deaths / clinic_2.births * 100
+print(f'The average in clinic 2 {avg_clinic_2}')
+
+line_by_clinic = px.line(df_yearly, x='year', y='pct_deaths', color='clinic')
+# line_by_clinic.show()
+
+# Challenge 1: The Effect of Handwashing
+# Add a column called "pct_deaths" to df_monthly that has the percentage of deaths per birth for each row.
+df_monthly['pct_deaths'] = df_monthly.deaths / df_monthly.births * 100
+# Create two subsets from the df_monthly data: before and after Dr Semmelweis ordered washing hand.
+before_washing = df_monthly[df_monthly.date < '1846-01-01']
+after_washing = df_monthly[df_monthly.date >= '1846-01-01']
+# Calculate the average death rate prior to June 1846.
+# Calculate the average death rate after June 1846.
+bw_rate = before_washing.deaths / before_washing.births * 100
+aw_rate = after_washing.deaths / after_washing.births * 100
+print(f' average before washing hands: {bw_rate} ')
+print(f'Average after washing hands: {aw_rate}')
+
+
+# Create a DataFrame that has the 6-month rolling average death rate prior to mandatory handwashing.
+roll_df = before_washing.set_index('date')
+roll_df = roll_df.rolling(window=6).mean()
+
+
+# Challenge 3: Highlighting Subsections of a Line Chart
+# Copy-paste and then modify the Matplotlib chart from before to plot the monthly death rates
+# (instead of the total number of births and deaths). The chart should look something like this:
+
+plt.figure(figsize=(14, 8), dpi=200)
+plt.title('Percentage of Monthly Deaths over Time', fontsize=18)
+plt.yticks(fontsize=14)
+plt.xticks(fontsize=14, rotation=45)
+
+plt.ylabel('Percentage of Deaths', color='crimson', fontsize=18)
+
+plt.grid(color='grey', linestyle='--')
+
+ma_line, = plt.plot(roll_df.index,
+                    roll_df.pct_deaths,
+                    color='crimson',
+                    linewidth=3,
+                    linestyle='--',
+                    label='6m Moving Average')
+bw_line, = plt.plot(before_washing.date,
+                    before_washing.pct_deaths,
+                    color='black',
+                    linewidth=1,
+                    linestyle='--',
+                    label='Before Handwashing')
+aw_line, = plt.plot(after_washing.date,
+                    after_washing.pct_deaths,
+                    color='skyblue',
+                    linewidth=3,
+                    marker='o',
+                    label='After Handwashing')
+
+plt.legend(handles=[ma_line, bw_line, aw_line],
+           fontsize=18)
+
+# plt.show()
