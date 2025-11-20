@@ -1,6 +1,8 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import plotly.express as px
+import numpy as np
+import scipy.stats as stats
 
 # Creating DataFrames
 df_yearly = pd.read_csv('data/annual_deaths_by_clinic.csv')
@@ -141,3 +143,55 @@ plt.legend(handles=[ma_line, bw_line, aw_line],
            fontsize=18)
 
 # plt.show()
+
+# What was the average percentage of monthly deaths before handwashing (i.e., before June 1847)?
+# What was the average percentage of monthly deaths after handwashing was made obligatory?
+# By how much did handwashing reduce the average chance of dying in childbirth in percentage terms?
+# How do these numbers compare to the average for all the 1840s that we calculated earlier?
+# How many times lower are the chances of dying after handwashing compared to before?
+
+avg_prob_before = before_washing.pct_deaths.mean() * 100
+print(f'Chance of death during childbirth before handwashing: {avg_prob_before}%.')
+
+avg_prob_after = after_washing.pct_deaths.mean() * 100
+print(f'Chance of death during childbirth AFTER handwashing: {avg_prob_after}%.')
+
+mean_diff = avg_prob_before - avg_prob_after
+print(f'Handwashing reduced the monthly proportion of deaths by {mean_diff}%!')
+
+times = avg_prob_before / avg_prob_after
+print(f'This is a {times}x improvement!')
+
+# Challenge 2: Using Box Plots to Show How the Death Rate Changed Before and After Handwashing
+
+df_monthly['washing_hands'] = np.where(df_monthly.date < '1846-01-01', 'No', 'Yes')
+
+box = px.box(df_monthly,
+             x='washing_hands',
+             y='pct_deaths',
+             color='washing_hands',
+             title='How Have the Stats Changed with Handwashing?')
+
+box.update_layout(xaxis_title='Washing Hands?',
+                  yaxis_title='Percentage of Monthly Deaths', )
+
+# box.show()
+
+hist = px.histogram(df_monthly,
+                    x='pct_deaths',
+                    color='washing_hands',
+                    nbins=30,
+                    opacity=0.6,
+                    barmode='overlay',
+                    histnorm='percent',
+                    marginal='box', )
+
+hist.update_layout(xaxis_title='Proportion of Monthly Deaths',
+                   yaxis_title='Count', )
+
+# hist.show()
+
+t_stat, p_value = stats.ttest_ind(a=before_washing.pct_deaths,
+                                  b=after_washing.pct_deaths)
+print(f'p-palue is {p_value:.10f}')
+print(f't-statstic is {t_stat:.4}')
